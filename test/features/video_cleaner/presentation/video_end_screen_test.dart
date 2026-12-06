@@ -21,7 +21,7 @@ void main() {
     expect(find.textContaining('12'), findsWidgets);
     expect(find.textContaining('3.7 GB'), findsWidgets);
 
-    await tester.tap(find.text('Review Deletions'));
+    await tester.tap(find.text('Review deletions'));
     expect(reviewTapped, isTrue);
 
     await tester.tap(find.text('Done'));

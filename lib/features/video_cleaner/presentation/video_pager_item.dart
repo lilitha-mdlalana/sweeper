@@ -5,6 +5,8 @@ import 'package:video_player/video_player.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/format_bytes.dart';
+import '../../../core/widgets/grease_pencil_mark.dart';
+import '../../gallery/domain/swipe_action.dart';
 import '../../gallery/domain/media_item.dart';
 import '../../gallery/domain/media_repository.dart';
 import '../../gallery/presentation/gallery_providers.dart';
@@ -18,7 +20,8 @@ String _formatDuration(Duration d) {
   return '$minutes:$seconds';
 }
 
-String _formatDate(DateTime d) => '${d.day} ${_monthName(d.month)} ${d.year}';
+String _formatDate(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')} ${_monthName(d.month).toUpperCase()} ${d.year}';
 
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
@@ -102,7 +105,7 @@ class _VideoPagerItemState extends ConsumerState<VideoPagerItem> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Container(color: Colors.black),
+          Container(color: AppColors.rebate),
           Transform.translate(
             offset: Offset(effectiveDx, 0),
             child: Center(
@@ -115,24 +118,10 @@ class _VideoPagerItemState extends ConsumerState<VideoPagerItem> {
             ),
           ),
           if (deleteOpacity > 0)
-            Positioned(
-              left: 24,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: Opacity(
-                  opacity: deleteOpacity,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(Icons.arrow_back, color: Colors.white),
-                      SizedBox(width: 6),
-                      Text('DELETE',
-                          style: TextStyle(
-                              color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
-                    ],
-                  ),
-                ),
+            Center(
+              child: Transform.translate(
+                offset: Offset(effectiveDx * 0.4, 0),
+                child: GreasePencilMark(kind: SwipeAction.delete, progress: deleteOpacity, size: 200),
               ),
             ),
           if (_showPlayPauseGlyph)
@@ -141,8 +130,9 @@ class _VideoPagerItemState extends ConsumerState<VideoPagerItem> {
                 controller != null && controller.value.isPlaying
                     ? Icons.play_arrow
                     : Icons.pause,
-                color: Colors.white70,
+                color: AppColors.bone.withValues(alpha: 0.85),
                 size: 72,
+                shadows: const [Shadow(color: Colors.black54, blurRadius: 16)],
               ),
             ),
           Positioned(
@@ -152,9 +142,9 @@ class _VideoPagerItemState extends ConsumerState<VideoPagerItem> {
             child: _BottomInfo(item: widget.item, controller: controller),
           ),
           Positioned(
-            left: 20,
-            right: 20,
-            bottom: 100,
+            left: 16,
+            right: 16,
+            bottom: 112,
             child: _ActionRow(onDelete: widget.onDelete, onKeep: widget.onKeep),
           ),
         ],
@@ -174,11 +164,11 @@ class _PosterFallback extends StatelessWidget {
       future: repo.getThumbnail(item),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator(color: Colors.white));
+          return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.data == null) {
           return const Center(
-            child: Icon(Icons.videocam_off_outlined, color: Colors.white54, size: 48),
+            child: Icon(Icons.videocam_off_outlined, color: AppColors.boneMuted, size: 48),
           );
         }
         return Image.memory(snapshot.data!, fit: BoxFit.contain);
@@ -200,49 +190,49 @@ class _BottomInfo extends StatelessWidget {
         : Duration(milliseconds: item.durationMs);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 40, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 48, 20, 14),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.transparent, Colors.black87],
+          colors: [Color(0x000E0E0D), Color(0xE60E0E0D)],
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (controller != null && controller!.value.isInitialized)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: duration.inMilliseconds == 0
-                    ? 0
-                    : controller!.value.position.inMilliseconds / duration.inMilliseconds,
-                minHeight: 2,
-                backgroundColor: Colors.white24,
-                valueColor: const AlwaysStoppedAnimation(Colors.white),
-              ),
-            ),
-          const SizedBox(height: 10),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
-              const Icon(Icons.play_arrow, color: Colors.white, size: 16),
-              Text(_formatDuration(duration),
-                  style: AppTextStyles.body(size: 14, weight: FontWeight.w600, color: Colors.white)),
+              Text(item.sizeBytes > 0 ? formatBytes(item.sizeBytes) : _formatDuration(duration),
+                  style: AppTextStyles.display(
+                    size: 28,
+                    color: isLarge ? AppColors.pencilBright : AppColors.bone,
+                  )),
+              if (isLarge) ...[
+                const SizedBox(width: 8),
+                Text('LARGE FILE', style: AppTextStyles.edge(size: 11, color: AppColors.pencilBright)),
+              ],
+              const Spacer(),
+              if (item.sizeBytes > 0)
+                Text(_formatDuration(duration), style: AppTextStyles.edge(size: 13, color: AppColors.bone)),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            formatBytes(item.sizeBytes),
-            style: AppTextStyles.body(
-              size: 16,
-              weight: FontWeight.w700,
-              color: isLarge ? AppColors.undoLink : Colors.white,
+          Text(_formatDate(item.dateTaken), style: AppTextStyles.edge(size: 12)),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(1),
+            child: LinearProgressIndicator(
+              value: controller == null || !controller!.value.isInitialized || duration.inMilliseconds == 0
+                  ? 0
+                  : controller!.value.position.inMilliseconds / duration.inMilliseconds,
+              minHeight: 2,
+              backgroundColor: const Color(0x33EDEAE2),
             ),
           ),
-          Text(_formatDate(item.dateTaken),
-              style: AppTextStyles.body(size: 13, weight: FontWeight.w500, color: Colors.white70)),
         ],
       ),
     );
@@ -257,30 +247,48 @@ class _ActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        ElevatedButton.icon(
-          onPressed: onDelete,
-          icon: const Icon(Icons.delete_outline, color: Colors.white),
-          label: const Text('Delete', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: onDelete,
+            icon: const Icon(Icons.close),
+            label: const Text('Delete'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.pencil,
+              foregroundColor: Colors.white,
+            ),
           ),
         ),
-        Column(
-          children: const [
-            Icon(Icons.keyboard_arrow_up, color: Colors.white70),
-            Text('Next', style: TextStyle(color: Colors.white70, fontSize: 12)),
-          ],
+        SizedBox(
+          width: 72,
+          // Sits on live video, so it carries its own dark chip rather than
+          // trusting whatever frame is underneath for contrast.
+          child: ExcludeSemantics(
+            child: Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.rebate.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.keyboard_arrow_up, color: AppColors.bone, size: 20),
+                      Text('NEXT', style: AppTextStyles.edge(size: 11, color: AppColors.bone)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        ElevatedButton.icon(
-          onPressed: onKeep,
-          icon: const Icon(Icons.check, color: Colors.black),
-          label: const Text('Keep', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600)),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: onKeep,
+            icon: const Icon(Icons.check),
+            label: const Text('Keep'),
           ),
         ),
       ],

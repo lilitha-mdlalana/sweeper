@@ -9,16 +9,32 @@ import '../domain/sort_order.dart';
 import '../domain/delete_result.dart';
 import 'thumbnail_cache.dart';
 
-MediaItem mapAssetToMediaItem(AssetEntity asset) => MediaItem(
+MediaItem mapAssetToMediaItem(AssetEntity asset, {int sizeBytes = 0}) => MediaItem(
       id: asset.id,
       dateTaken: asset.createDateTime,
-      sizeBytes: 0, // photo_manager doesn't expose file size synchronously; left 0 for MVP list view
+      // photo_manager has no size field; [_mapWithSize] fills it from a stat.
+      sizeBytes: sizeBytes,
       width: asset.width,
       height: asset.height,
       type: asset.type == AssetType.video ? MediaType.video : MediaType.photo,
       // asset.duration is seconds; 0 for photos.
       durationMs: asset.duration * 1000,
     );
+
+/// Maps [asset] with its real on-disk size. On Android `asset.file` resolves
+/// to the MediaStore path, so this is a stat, not a copy. A size that can't
+/// be read stays 0 and the UI hides it rather than showing "0 B".
+Future<MediaItem> _mapWithSize(AssetEntity asset) async {
+  var size = 0;
+  try {
+    final file = await asset.file;
+    if (file != null) size = await file.length();
+  } catch (_) {}
+  return mapAssetToMediaItem(asset, sizeBytes: size);
+}
+
+Future<List<MediaItem>> _mapAllWithSize(List<AssetEntity> assets) =>
+    Future.wait(assets.map(_mapWithSize));
 
 String _extensionForMimeType(String? mimeType) {
   switch (mimeType) {
@@ -78,7 +94,10 @@ class PhotoManagerRepository implements MediaRepository {
   /// the video cleaner), falls back to the device's synthetic "all" album —
   /// the picker surfaces per-type asset counts so users can see up front
   /// when a pick won't apply to a given type.
-  Future<AssetPathEntity> _getAllMediaPath(
+  ///
+  /// Returns null when the device has no media of [type] at all: Android
+  /// reports no "all" album then, and that is an empty library, not an error.
+  Future<AssetPathEntity?> _getAllMediaPath(
     SortOrder sort,
     RequestType type,
     String? albumName,
@@ -109,9 +128,7 @@ class PhotoManagerRepository implements MediaRepository {
       onlyAll: true,
       filterOption: filterOption,
     );
-    if (paths.isEmpty) {
-      throw StateError('No media albums available on this device.');
-    }
+    if (paths.isEmpty) return null;
     _pathByKey[key] = paths.first;
     return paths.first;
   }
@@ -134,6 +151,7 @@ class PhotoManagerRepository implements MediaRepository {
     final key = (type, albumName);
     if (page == 0) {
       final path = await _getAllMediaPath(SortOrder.random, type, albumName);
+      if (path == null) return _shuffledByKey[key] = const <AssetEntity>[];
       final total = await path.assetCountAsync;
       final assets = await path.getAssetListRange(start: 0, end: total);
       final shuffled = List.of(assets)..shuffle(Random());
@@ -155,14 +173,15 @@ class PhotoManagerRepository implements MediaRepository {
       final start = page * pageSize;
       final end = (start + pageSize).clamp(0, assets.length);
       final slice = start < assets.length ? assets.sublist(start, end) : const <AssetEntity>[];
-      return MediaPage(items: slice.map(mapAssetToMediaItem).toList(), hasMore: end < assets.length);
+      return MediaPage(items: await _mapAllWithSize(slice), hasMore: end < assets.length);
     }
 
     final path = await _getAllMediaPath(sort, type, albumName);
+    if (path == null) return MediaPage(items: [], hasMore: false);
     final total = await path.assetCountAsync;
     final assets = await path.getAssetListPaged(page: page, size: pageSize);
 
-    final items = assets.map(mapAssetToMediaItem).toList();
+    final items = await _mapAllWithSize(assets);
 
     final loadedSoFar = (page + 1) * pageSize;
     return MediaPage(items: items, hasMore: loadedSoFar < total);
@@ -222,13 +241,16 @@ class PhotoManagerRepository implements MediaRepository {
 
   @override
   Future<Uint8List?> getThumbnail(MediaItem item, {int size = 300}) async {
-    final cached = _thumbnailCache.get(item.id);
+    // Keyed by size too: the swipe card asks for a large render and the
+    // review grid a small one, and neither should be served the other's.
+    final key = '${item.id}@$size';
+    final cached = _thumbnailCache.get(key);
     if (cached != null) return cached;
 
     final asset = await AssetEntity.fromId(item.id);
     if (asset == null) return null;
     final bytes = await asset.thumbnailDataWithSize(ThumbnailSize.square(size));
-    if (bytes != null) _thumbnailCache.put(item.id, bytes);
+    if (bytes != null) _thumbnailCache.put(key, bytes);
     return bytes;
   }
 

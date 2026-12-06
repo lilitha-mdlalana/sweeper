@@ -71,13 +71,13 @@ void main() {
   testWidgets('shows the empty state when there are no videos', (tester) async {
     await _pump(tester, FakeVideoOnlyRepository([]));
 
-    expect(find.text('No videos to clean. Your video library is already empty.'), findsOneWidget);
+    expect(find.text('Sweep found no videos on this phone. New ones will show up here.'), findsOneWidget);
   });
 
   testWidgets('shows position header and Delete/Keep buttons for the first video', (tester) async {
     await _pump(tester, FakeVideoOnlyRepository([_video('a'), _video('b'), _video('c')]));
 
-    expect(find.text('Videos  1/3'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
     expect(find.text('Keep'), findsOneWidget);
   });
@@ -156,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('2'), findsWidgets); // totalReviewed
-    expect(find.text('Review Deletions'), findsOneWidget);
+    expect(find.text('Review deletions'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
   });
 }

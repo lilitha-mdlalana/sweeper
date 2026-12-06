@@ -87,12 +87,12 @@ void main() {
     expect(find.byKey(const Key('settings-screen')), findsOneWidget);
   });
 
-  testWidgets('AppShell NavigationBar resolves to AppColors.navBackground via AppTheme.light',
+  testWidgets('AppShell NavigationBar resolves to AppColors.navBar via AppTheme.dark',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [mediaRepositoryProvider.overrideWithValue(_FakeRepository())],
-        child: MaterialApp(theme: AppTheme.light, home: const AppShell()),
+        child: MaterialApp(theme: AppTheme.dark, home: const AppShell()),
       ),
     );
     await tester.pumpAndSettle();
@@ -100,7 +100,7 @@ void main() {
     final BuildContext context = tester.element(find.byType(NavigationBar));
     final resolvedBackgroundColor = NavigationBarTheme.of(context).backgroundColor;
 
-    expect(resolvedBackgroundColor, AppColors.navBackground);
+    expect(resolvedBackgroundColor, AppColors.navBar);
   });
 
   testWidgets('Review tab shows a badge with the deletion queue count', (tester) async {

@@ -8,10 +8,8 @@ import 'settings_providers.dart';
 Future<void> showAlbumPickerSheet(BuildContext context) {
   return showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    isScrollControlled: true,
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
     builder: (_) => const _AlbumPickerSheet(),
   );
 }
@@ -26,13 +24,16 @@ class _AlbumPickerSheet extends ConsumerWidget {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text('Album', style: AppTextStyles.display(size: 20)),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Clean which album?', style: AppTextStyles.display(size: 28)),
+              ),
             ),
             const SizedBox(height: 8),
             Flexible(
@@ -40,7 +41,7 @@ class _AlbumPickerSheet extends ConsumerWidget {
                 shrinkWrap: true,
                 children: [
                   _AlbumRow(
-                    label: 'All Photos & Videos',
+                    label: 'All photos & videos',
                     subtitle: null,
                     selected: selected == null,
                     onTap: () {
@@ -48,7 +49,7 @@ class _AlbumPickerSheet extends ConsumerWidget {
                       Navigator.of(context).pop();
                     },
                   ),
-                  const Divider(height: 1, color: AppColors.rowDivider),
+                  const Divider(),
                   switch (albumsAsync) {
                     AsyncData(:final value) => Column(
                         children: [
@@ -62,7 +63,7 @@ class _AlbumPickerSheet extends ConsumerWidget {
                                 Navigator.of(context).pop();
                               },
                             ),
-                            const Divider(height: 1, color: AppColors.rowDivider),
+                            const Divider(),
                           ],
                         ],
                       ),
@@ -100,9 +101,12 @@ class _AlbumRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        title: Text(label, style: AppTextStyles.body(size: 15, weight: FontWeight.w600)),
-        subtitle: subtitle == null ? null : Text(subtitle!, style: AppTextStyles.bodySecondary(size: 13)),
-        trailing: selected ? const Icon(Icons.check, color: AppColors.textPrimary) : null,
+        selected: selected,
+        selectedColor: AppColors.bone,
+        selectedTileColor: AppColors.raised,
+        title: Text(label),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: selected ? const Icon(Icons.check, color: AppColors.bone) : null,
         onTap: onTap,
       );
 }

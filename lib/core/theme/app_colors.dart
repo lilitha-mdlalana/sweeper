@@ -1,20 +1,44 @@
 import 'package:flutter/material.dart';
 
+/// Sweep's contact-sheet palette.
+///
+/// The app lives on film-rebate black so photos read at their true tones.
+/// Grease-pencil red is reserved for anything marked or deleted; edge-print
+/// amber labels frames and counts. Nothing else carries colour.
 class AppColors {
   AppColors._();
 
-  static const background = Color(0xFFF5F3EE);
-  static const surface = Color(0xFFFFFFFF);
-  static const navBackground = Color(0xFFFBFAF7);
-  static const textPrimary = Color(0xFF1B1A17);
-  static const textSecondary = Color(0xFF6B675E);
-  static const borderLight = Color(0xFFE2DED5);
-  static const borderMedium = Color(0xFFE6E2D8);
-  static const borderStrong = Color(0xFFCFC9BC);
-  static const rowDivider = Color(0xFFEEEAE1);
-  static const chipBackground = Color(0xFFECE8DF);
-  static const activeNavPill = Color(0xFFE8E3D8);
-  static const accent = Color(0xFFC93E17);
-  static const snackbarBackground = Color(0xFF2A2825);
-  static const undoLink = Color(0xFFFFB59E);
+  /// Film rebate: the page ground behind everything.
+  static const rebate = Color(0xFF0E0E0D);
+
+  /// The strip a frame sits on; cards, rows, sheets.
+  static const strip = Color(0xFF1C1B19);
+
+  /// One step up from [strip]: pressed rows, selected pills, dialogs.
+  static const raised = Color(0xFF26241F);
+
+  /// The navigation bar: a half-step above [rebate].
+  static const navBar = Color(0xFF151513);
+
+  /// Hairlines and outlines.
+  static const hairline = Color(0xFF34322C);
+  static const outline = Color(0xFF4A473F);
+
+  /// Bone: primary text and the Keep fill.
+  static const bone = Color(0xFFEDEAE2);
+
+  /// Secondary text on [rebate] and [strip] (≥7:1 on rebate).
+  static const boneMuted = Color(0xFFA29E94);
+
+  /// Grease pencil, as a fill behind white text (5:1 with white).
+  static const pencil = Color(0xFFD42F25);
+
+  /// Grease pencil, drawn on black or over photos: strokes and red text.
+  static const pencilBright = Color(0xFFF2584A);
+
+  /// Edge-print amber: frame numbers, edge labels, the favourite star.
+  static const edge = Color(0xFFF2C230);
+
+  /// Text on a [bone] fill.
+  static const onBone = rebate;
 }
