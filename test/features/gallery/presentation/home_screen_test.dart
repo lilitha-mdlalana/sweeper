@@ -270,7 +270,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
 
     // The snackbar is showing...
@@ -278,12 +278,12 @@ void main() {
 
     // ...and all three dedicated action controls are still hit-testable,
     // per the spec's "Undo works regardless of snackbar visibility".
-    expect(find.widgetWithText(ElevatedButton, 'Delete').hitTestable(), findsOneWidget);
-    expect(find.widgetWithText(ElevatedButton, 'Keep').hitTestable(), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Delete').hitTestable(), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Keep').hitTestable(), findsOneWidget);
     expect(find.byIcon(Icons.undo).hitTestable(), findsOneWidget);
 
     // And tapping Delete again while the snackbar is up really does register.
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(find.text('1'), findsOneWidget); // 3 - 2 swipes = 1 remaining
   });
@@ -300,7 +300,7 @@ void main() {
 
     // Swipe through the whole first page; the second page fetch throws.
     for (var i = 0; i < 3; i++) {
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Keep'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Keep'));
       await tester.pumpAndSettle();
     }
 

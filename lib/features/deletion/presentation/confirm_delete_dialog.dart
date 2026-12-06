@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/format_bytes.dart';
 
-Future<bool?> showConfirmDeleteDialog(BuildContext context, {required int itemCount}) {
+Future<bool?> showConfirmDeleteDialog(
+  BuildContext context, {
+  required int itemCount,
+  int totalBytes = 0,
+}) {
   return showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      title: Text('Delete $itemCount items permanently?', style: AppTextStyles.display(size: 22)),
+      icon: const Icon(Icons.delete_forever_outlined, color: AppColors.pencilBright, size: 28),
+      title: Text('Delete $itemCount ${itemCount == 1 ? 'item' : 'items'} permanently?'),
       content: Text(
-        "They'll be removed from your device and can't be recovered. "
+        "They'll be removed from your phone and can't be recovered"
+        '${totalBytes > 0 ? ', freeing ${formatBytes(totalBytes)}' : ''}. '
         'Android may ask you to allow this once more.',
-        style: AppTextStyles.bodySecondary(size: 14),
       ),
       actions: [
         TextButton(
@@ -20,7 +23,11 @@ Future<bool?> showConfirmDeleteDialog(BuildContext context, {required int itemCo
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.pencil,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(96, 48),
+          ),
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text('Delete'),
         ),

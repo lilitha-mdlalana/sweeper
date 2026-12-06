@@ -111,16 +111,15 @@ class _VideoCleanerScreenState extends ConsumerState<VideoCleanerScreen>
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: AppColors.snackbarBackground,
           duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
+          persist: false,
           // Clears VideoPagerItem's Delete/Keep row (positioned at bottom: 100
           // with its own height) so both buttons stay tappable while it's up.
-          margin: const EdgeInsets.only(bottom: 170, left: 12, right: 12),
-          content: const Text('Video marked for deletion', style: TextStyle(color: Colors.white)),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.only(bottom: 180, left: 16, right: 16),
+          content: const Text('Video marked for deletion'),
           action: SnackBarAction(
             label: 'UNDO',
-            textColor: AppColors.undoLink,
             onPressed: () => ref.read(videoQueueProvider.notifier).undoFor(current.id),
           ),
         ),
@@ -147,24 +146,40 @@ class _VideoCleanerScreenState extends ConsumerState<VideoCleanerScreen>
 
     return Scaffold(
       key: const Key('video-cleaner-screen'),
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.rebate,
       body: SafeArea(
         child: videoAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+          loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(
-            child: Text('Could not load videos: $e', style: const TextStyle(color: Colors.white)),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('Could not load videos: $e', style: AppTextStyles.bodySecondary(size: 16)),
+            ),
           ),
           data: (state) {
             if (state.isEmpty) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'No videos to clean. Your video library is already empty.',
-                    style: TextStyle(color: Colors.white),
-                    textAlign: TextAlign.center,
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Align(alignment: Alignment.centerLeft, child: BackButton()),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text('No videos here.', style: AppTextStyles.display(size: 40)),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Sweep found no videos on this phone. New ones will show up here.',
+                            style: AppTextStyles.bodySecondary(size: 16),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                ],
               );
             }
             if (state.isSessionComplete) {
@@ -228,40 +243,36 @@ class _Header extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final marked = state.markedForDeletionCount;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          const BackButton(),
+          Text('Videos', style: AppTextStyles.body(size: 20, weight: FontWeight.w700)),
+          const SizedBox(width: 10),
+          Text('${state.currentPageIndex + 1} / ${state.totalCount}', style: AppTextStyles.edge(size: 13)),
+          const Spacer(),
           Text(
-            'Videos  ${state.currentPageIndex + 1}/${state.totalCount}',
-            style: AppTextStyles.body(size: 16, weight: FontWeight.w700, color: Colors.white),
+            marked == 0
+                ? 'NONE MARKED'
+                : state.storageToReclaimBytes > 0
+                    ? '$marked MARKED · ${formatBytes(state.storageToReclaimBytes)}'
+                    : '$marked MARKED',
+            style: AppTextStyles.edge(
+              size: 12,
+              color: marked == 0 ? AppColors.boneMuted : AppColors.pencilBright,
+            ),
           ),
-          Row(
-            children: [
-              const Icon(Icons.delete_outline, size: 16, color: Colors.white70),
-              const SizedBox(width: 4),
-              Text('${state.markedForDeletionCount} marked',
-                  style: AppTextStyles.body(size: 13, weight: FontWeight.w600, color: Colors.white70)),
-              const SizedBox(width: 10),
-              const Icon(Icons.save_outlined, size: 16, color: AppColors.undoLink),
-              const SizedBox(width: 4),
-              Text(formatBytes(state.storageToReclaimBytes),
-                  style: AppTextStyles.body(size: 13, weight: FontWeight.w600, color: AppColors.undoLink)),
-              const SizedBox(width: 4),
-              IconButton(
-                key: const Key('share-current-video'),
-                onPressed: () {
-                  final item = state.currentItem;
-                  if (item == null) return;
-                  shareMediaItem(context, ref.read(mediaRepositoryProvider), item);
-                },
-                icon: const Icon(Icons.ios_share, size: 18, color: Colors.white70),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-            ],
+          IconButton(
+            key: const Key('share-current-video'),
+            tooltip: 'Share',
+            onPressed: () {
+              final item = state.currentItem;
+              if (item == null) return;
+              shareMediaItem(context, ref.read(mediaRepositoryProvider), item);
+            },
+            icon: const Icon(Icons.share_outlined),
           ),
         ],
       ),

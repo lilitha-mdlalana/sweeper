@@ -33,14 +33,30 @@ class _AppShellState extends State<AppShell> {
             selectedIndex: _index,
             onDestinationSelected: (i) => setState(() => _index = i),
             destinations: [
-              const NavigationDestination(icon: Icon(Icons.photo_library_outlined), label: 'Home'),
-              NavigationDestination(
-                icon: count > 0
-                    ? Badge(label: Text('$count'), child: const Icon(Icons.delete_outline))
-                    : const Icon(Icons.delete_outline),
-                label: 'Review',
+              const NavigationDestination(
+                icon: Icon(Icons.photo_library_outlined),
+                selectedIcon: Icon(Icons.photo_library),
+                label: 'Home',
               ),
-              const NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: count > 0,
+                  label: Text('$count'),
+                  child: const Icon(Icons.delete_outline),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: count > 0,
+                  label: Text('$count'),
+                  child: const Icon(Icons.delete),
+                ),
+                label: 'Review',
+                tooltip: count > 0 ? 'Review, $count marked' : 'Review',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'Settings',
+              ),
             ],
           );
         },

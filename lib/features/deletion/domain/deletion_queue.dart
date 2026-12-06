@@ -9,6 +9,9 @@ class DeletionQueue {
   bool get isEmpty => items.isEmpty;
   bool get isNotEmpty => items.isNotEmpty;
 
+  /// Storage the queued items occupy, i.e. what confirming would reclaim.
+  int get totalBytes => items.fold(0, (sum, i) => sum + i.sizeBytes);
+
   /// Adds [item] unless an item with the same id is already queued, so a
   /// double-add (e.g. swipe, undo, re-swipe races) can't duplicate a tile.
   DeletionQueue add(MediaItem item) => items.any((i) => i.id == item.id)

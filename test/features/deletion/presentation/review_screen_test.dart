@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.byKey(const Key('remove-tile-a')));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 items'), findsOneWidget);
+    expect(find.text('1 item'), findsOneWidget);
   });
 
   testWidgets('Restore all clears the queue', (tester) async {
