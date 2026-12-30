@@ -83,6 +83,16 @@ FilterOptionGroup filterOptionGroupForSort(SortOrder sort) => FilterOptionGroup(
       ],
     );
 
+/// The query filter for [sort]. [FilterOptionGroup] can only order by date, so
+/// [SortOrder.largestFirst] orders on MediaStore's own size column instead;
+/// the id breaks ties so paging never repeats or drops equal-sized items.
+PMFilter filterForSort(SortOrder sort) => sort == SortOrder.largestFirst
+    ? CustomFilter.sql(
+        where: '',
+        orderBy: const [OrderByItem.desc('_size'), OrderByItem.desc('_id')],
+      )
+    : filterOptionGroupForSort(sort);
+
 class PhotoManagerRepository implements MediaRepository {
   final ThumbnailCache _thumbnailCache = ThumbnailCache();
   final Map<(SortOrder, RequestType, String?), AssetPathEntity> _pathByKey = {};
@@ -106,7 +116,7 @@ class PhotoManagerRepository implements MediaRepository {
     final cached = _pathByKey[key];
     if (cached != null) return cached;
 
-    final filterOption = filterOptionGroupForSort(sort);
+    final filterOption = filterForSort(sort);
 
     if (albumName != null) {
       final paths = await PhotoManager.getAssetPathList(

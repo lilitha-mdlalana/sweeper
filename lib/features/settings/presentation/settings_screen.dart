@@ -63,18 +63,26 @@ class SettingsScreen extends ConsumerWidget {
                         if (settings != null)
                           SegmentedButton<SortOrder>(
                             showSelectedIcon: false,
+                            // Four labels have to share a narrow phone's width.
+                            style: SegmentedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                            ),
                             segments: const [
                               ButtonSegment(
                                 value: SortOrder.newestFirst,
-                                label: Text('Newest'),
+                                label: _OrderLabel('Newest'),
                               ),
                               ButtonSegment(
                                 value: SortOrder.oldestFirst,
-                                label: Text('Oldest'),
+                                label: _OrderLabel('Oldest'),
                               ),
                               ButtonSegment(
                                 value: SortOrder.random,
-                                label: Text('Random'),
+                                label: _OrderLabel('Random'),
+                              ),
+                              ButtonSegment(
+                                value: SortOrder.largestFirst,
+                                label: _OrderLabel('Largest'),
                               ),
                             ],
                             selected: {settings.sortOrder},
@@ -143,6 +151,21 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 28),
+            const _SectionLabel('Watching videos'),
+            const _Group(
+              children: [
+                ListTile(
+                  title: Text('Double-tap a side'),
+                  subtitle: Text('Skip back or forward 10 seconds'),
+                ),
+                Divider(),
+                ListTile(
+                  title: Text('Hold'),
+                  subtitle: Text('Play at 2× until you let go'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
             const _SectionLabel('About'),
             _Group(
               children: [
@@ -168,6 +191,14 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _OrderLabel extends StatelessWidget {
+  final String text;
+  const _OrderLabel(this.text);
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 }
 
 class _SectionLabel extends StatelessWidget {

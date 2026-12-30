@@ -10,6 +10,8 @@ export '../domain/app_settings.dart';
 const _sortOrderKey = 'sweep.sortOrder';
 const _confirmBeforeDeleteKey = 'sweep.confirmBeforeDelete';
 const _selectedAlbumNameKey = 'sweep.selectedAlbumName';
+const _videoSpeedKey = 'sweep.videoSpeed';
+const _videoMutedKey = 'sweep.videoMuted';
 
 class SettingsNotifier extends AsyncNotifier<AppSettings> {
   @override
@@ -22,10 +24,13 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     );
     final confirmBeforeDelete = prefs.getBool(_confirmBeforeDeleteKey) ?? true;
     final selectedAlbumName = prefs.getString(_selectedAlbumNameKey);
+    final videoSpeed = prefs.getDouble(_videoSpeedKey);
     return AppSettings(
       sortOrder: sortOrder,
       confirmBeforeDelete: confirmBeforeDelete,
       selectedAlbumName: selectedAlbumName,
+      videoSpeed: kVideoSpeeds.contains(videoSpeed) ? videoSpeed! : 1,
+      videoMuted: prefs.getBool(_videoMutedKey) ?? false,
     );
   }
 
@@ -40,6 +45,18 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_confirmBeforeDeleteKey, value);
     state = AsyncData((state.value ?? const AppSettings()).copyWith(confirmBeforeDelete: value));
+  }
+
+  Future<void> setVideoSpeed(double speed) async {
+    state = AsyncData((await future).copyWith(videoSpeed: speed));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_videoSpeedKey, speed);
+  }
+
+  Future<void> setVideoMuted(bool muted) async {
+    state = AsyncData((await future).copyWith(videoMuted: muted));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_videoMutedKey, muted);
   }
 
   /// Pass null to select "All Photos & Videos".

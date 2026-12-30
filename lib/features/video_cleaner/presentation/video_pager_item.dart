@@ -5,20 +5,16 @@ import 'package:video_player/video_player.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/format_bytes.dart';
+import '../../../core/utils/format_duration.dart';
 import '../../../core/widgets/grease_pencil_mark.dart';
 import '../../gallery/domain/swipe_action.dart';
 import '../../gallery/domain/media_item.dart';
 import '../../gallery/domain/media_repository.dart';
 import '../../gallery/presentation/gallery_providers.dart';
+import 'video_playback_controls.dart';
 
 const int kLargeFileThresholdBytes = 500 * 1024 * 1024; // 500 MB
 const double kDeleteSwipeThreshold = 100;
-
-String _formatDuration(Duration d) {
-  final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-  final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-  return '$minutes:$seconds';
-}
 
 String _formatDate(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')} ${_monthName(d.month).toUpperCase()} ${d.year}';
@@ -49,25 +45,8 @@ class VideoPagerItem extends ConsumerStatefulWidget {
 class _VideoPagerItemState extends ConsumerState<VideoPagerItem> {
   double _dragDx = 0;
   bool _dragging = false;
-  bool _showPlayPauseGlyph = false;
 
   static const _deadZone = 8.0;
-
-  void _onTap() {
-    final controller = widget.controller;
-    if (controller == null) return;
-    setState(() {
-      if (controller.value.isPlaying) {
-        controller.pause();
-      } else {
-        controller.play();
-      }
-      _showPlayPauseGlyph = true;
-    });
-    Future.delayed(const Duration(milliseconds: 500), () {
-      if (mounted) setState(() => _showPlayPauseGlyph = false);
-    });
-  }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details) {
     final candidate = _dragDx + details.delta.dx;
@@ -99,53 +78,60 @@ class _VideoPagerItemState extends ConsumerState<VideoPagerItem> {
     final deleteOpacity = (-effectiveDx / kDeleteSwipeThreshold).clamp(0.0, 1.0);
 
     return GestureDetector(
-      onTap: _onTap,
       onHorizontalDragUpdate: _onHorizontalDragUpdate,
       onHorizontalDragEnd: _onHorizontalDragEnd,
       child: Stack(
         fit: StackFit.expand,
         children: [
           Container(color: AppColors.rebate),
-          Transform.translate(
-            offset: Offset(effectiveDx, 0),
-            child: Center(
-              child: controller != null && controller.value.isInitialized
-                  ? AspectRatio(
-                      aspectRatio: controller.value.aspectRatio,
-                      child: VideoPlayer(controller),
-                    )
-                  : _PosterFallback(repo: repo, item: widget.item),
+          VideoGestureSurface(
+            controller: controller,
+            child: Transform.translate(
+              offset: Offset(effectiveDx, 0),
+              child: Center(
+                child: controller != null && controller.value.isInitialized
+                    ? AspectRatio(
+                        aspectRatio: controller.value.aspectRatio,
+                        child: VideoPlayer(controller),
+                      )
+                    : _PosterFallback(repo: repo, item: widget.item),
+              ),
             ),
           ),
           if (deleteOpacity > 0)
-            Center(
-              child: Transform.translate(
-                offset: Offset(effectiveDx * 0.4, 0),
-                child: GreasePencilMark(kind: SwipeAction.delete, progress: deleteOpacity, size: 200),
-              ),
-            ),
-          if (_showPlayPauseGlyph)
-            Center(
-              child: Icon(
-                controller != null && controller.value.isPlaying
-                    ? Icons.play_arrow
-                    : Icons.pause,
-                color: AppColors.bone.withValues(alpha: 0.85),
-                size: 72,
-                shadows: const [Shadow(color: Colors.black54, blurRadius: 16)],
+            IgnorePointer(
+              child: Center(
+                child: Transform.translate(
+                  offset: Offset(effectiveDx * 0.4, 0),
+                  child: GreasePencilMark(kind: SwipeAction.delete, progress: deleteOpacity, size: 200),
+                ),
               ),
             ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: _BottomInfo(item: widget.item, controller: controller),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 112,
-            child: _ActionRow(onDelete: widget.onDelete, onKeep: widget.onKeep),
+            child: DecoratedBox(
+              // Already dark by the time it reaches the text under the buttons.
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0, 0.35, 1],
+                  colors: [Color(0x000E0E0D), Color(0xCC0E0E0D), Color(0xE60E0E0D)],
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _ActionRow(onDelete: widget.onDelete, onKeep: widget.onKeep),
+                  ),
+                  _BottomInfo(item: widget.item, controller: controller),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -189,15 +175,8 @@ class _BottomInfo extends StatelessWidget {
         ? controller!.value.duration
         : Duration(milliseconds: item.durationMs);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 48, 20, 14),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x000E0E0D), Color(0xE60E0E0D)],
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -206,7 +185,7 @@ class _BottomInfo extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(item.sizeBytes > 0 ? formatBytes(item.sizeBytes) : _formatDuration(duration),
+              Text(item.sizeBytes > 0 ? formatBytes(item.sizeBytes) : formatDuration(duration),
                   style: AppTextStyles.display(
                     size: 28,
                     color: isLarge ? AppColors.pencilBright : AppColors.bone,
@@ -215,24 +194,21 @@ class _BottomInfo extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text('LARGE FILE', style: AppTextStyles.edge(size: 11, color: AppColors.pencilBright)),
               ],
-              const Spacer(),
-              if (item.sizeBytes > 0)
-                Text(_formatDuration(duration), style: AppTextStyles.edge(size: 13, color: AppColors.bone)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: VideoTimeLabel(controller: controller, fallbackDuration: duration),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 4),
           Text(_formatDate(item.dateTaken), style: AppTextStyles.edge(size: 12)),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(1),
-            child: LinearProgressIndicator(
-              value: controller == null || !controller!.value.isInitialized || duration.inMilliseconds == 0
-                  ? 0
-                  : controller!.value.position.inMilliseconds / duration.inMilliseconds,
-              minHeight: 2,
-              backgroundColor: const Color(0x33EDEAE2),
-            ),
-          ),
+          VideoPlaybackControls(controller: controller),
         ],
       ),
     );

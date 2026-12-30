@@ -18,14 +18,14 @@ Decide-now, delete-later. A swipe only marks; deletion is a separate, deliberate
 ## Operating Context
 - One-handed phone use, often in short sessions that can be interrupted at any time.
 - Photo flow: swipe stack with on-screen Delete / Undo / Share / Keep buttons as alternatives to gestures; an undo snackbar after each delete mark.
-- Video flow: entered from Home; vertical pager, tap to play/pause, swipe left to mark for deletion, swipe up for next; shows duration, file size (files over 500 MB flagged), date, and running storage-to-reclaim total.
-- Review tab: grid of queued items, tap to preview full size, remove single items, "Restore all", "Delete permanently" (optional confirm dialog, then Android's own system delete confirmation).
-- Settings: album filter (all or one album), sort order (newest / oldest / random), confirm-before-delete toggle, gesture reference, privacy explainer.
+- Video flow: entered from Home; vertical pager, tap to play/pause, double-tap a side to skip 10 s, hold for 2×, swipe left to mark for deletion, swipe up for next; seek bar with skip, speed (1/1.5/2/3×) and mute buttons, speed and mute remembered; shows duration, file size (files over 500 MB flagged), date, and running storage-to-reclaim total.
+- Review tab: grid of queued items, tap to preview full size (videos play, with the same playback controls), remove single items, "Restore all", "Delete permanently" (optional confirm dialog, then Android's own system delete confirmation).
+- Settings: album filter (all or one album), sort order (newest / oldest / random / largest), confirm-before-delete toggle, gesture reference, privacy explainer.
 - First run: photo-permission screen with a privacy explainer; a permanently-denied state routes to Android settings.
 
 ## Capabilities and Constraints
 - Android only. Flutter + Material 3, Riverpod, `photo_manager` (MediaStore delete-request flow), `video_player`, `shared_preferences`, `google_fonts`, `share_plus`.
-- Gesture mapping is fixed: left = delete, right = keep, up = favourite, down = skip. Video pager: vertical paging, swipe left = delete.
+- Gesture mapping is fixed: left = delete, right = keep, up = favourite, down = skip. Video pager: vertical paging, swipe left = delete; seeking never uses a swipe on the video itself, only the seek bar, buttons and double-tap.
 - The "favourite" gesture currently records a decision only; it does not write to the system Favourites album. Do not claim otherwise.
 - Three-tab structure is fixed: Home / Review / Settings.
 - No backend, no account, no analytics. Everything is processed on the device.

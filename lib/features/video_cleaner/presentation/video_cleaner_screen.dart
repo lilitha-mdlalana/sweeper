@@ -6,11 +6,13 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/format_bytes.dart';
 import '../../../core/utils/share_media.dart';
 import '../../gallery/presentation/gallery_providers.dart';
+import '../../settings/presentation/settings_providers.dart';
 import '../domain/video_queue_state.dart';
 import 'video_cleaner_providers.dart';
 import 'video_controller_manager.dart';
 import 'video_end_screen.dart';
 import 'video_pager_item.dart';
+import 'video_playback_controls.dart';
 
 class VideoCleanerScreen extends ConsumerStatefulWidget {
   final VoidCallback onReviewDeletions;
@@ -86,7 +88,16 @@ class _VideoCleanerScreenState extends ConsumerState<VideoCleanerScreen>
 
     final current = state.currentItem;
     if (current != null) {
-      await _controllerManager.controllerFor(current.id)?.play();
+      final controller = _controllerManager.controllerFor(current.id);
+      if (controller != null) {
+        await applyPlaybackSettings(
+          controller,
+          ref.read(settingsProvider).value ?? const AppSettings(),
+        );
+        // Swiped on while that was being applied: don't start the old video.
+        if (myGeneration != _settleGeneration || !mounted) return;
+        await controller.play();
+      }
     }
     if (myGeneration != _settleGeneration || !mounted) return;
     setState(() {});
@@ -113,10 +124,10 @@ class _VideoCleanerScreenState extends ConsumerState<VideoCleanerScreen>
         SnackBar(
           duration: const Duration(seconds: 4),
           persist: false,
-          // Clears VideoPagerItem's Delete/Keep row (positioned at bottom: 100
-          // with its own height) so both buttons stay tappable while it's up.
+          // Clears VideoPagerItem's Delete/Keep row and the playback controls
+          // under it, so all of them stay tappable while it's up.
           behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.only(bottom: 180, left: 16, right: 16),
+          margin: const EdgeInsets.only(bottom: 250, left: 16, right: 16),
           content: const Text('Video marked for deletion'),
           action: SnackBarAction(
             label: 'UNDO',
@@ -142,6 +153,14 @@ class _VideoCleanerScreenState extends ConsumerState<VideoCleanerScreen>
       final state = next.value;
       if (state == null) return;
       _handlePageSettled(state);
+    });
+
+    ref.listen(settingsProvider, (_, next) {
+      final settings = next.value;
+      final current = ref.read(videoQueueProvider).value?.currentItem;
+      if (settings == null || current == null) return;
+      final controller = _controllerManager.controllerFor(current.id);
+      if (controller != null) applyPlaybackSettings(controller, settings);
     });
 
     return Scaffold(

@@ -23,4 +23,24 @@ void main() {
     expect(prefs.getString('sweep.sortOrder'), 'oldestFirst');
     expect(prefs.getBool('sweep.confirmBeforeDelete'), isFalse);
   });
+
+  test('video speed and mute are remembered by the next session', () async {
+    final first = ProviderContainer();
+    addTearDown(first.dispose);
+    await first.read(settingsProvider.notifier).setVideoSpeed(1.5);
+    await first.read(settingsProvider.notifier).setVideoMuted(true);
+
+    final second = ProviderContainer();
+    addTearDown(second.dispose);
+    final settings = await second.read(settingsProvider.future);
+    expect(settings.videoSpeed, 1.5);
+    expect(settings.videoMuted, isTrue);
+  });
+
+  test('a stored speed that is no longer offered falls back to normal', () async {
+    SharedPreferences.setMockInitialValues({'sweep.videoSpeed': 7.0});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect((await container.read(settingsProvider.future)).videoSpeed, 1);
+  });
 }

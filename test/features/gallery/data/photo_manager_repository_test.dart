@@ -287,4 +287,13 @@ void main() {
     expect(result.deletedIds, ['a', 'c']);
     expect(result.failedIds, ['b']);
   });
+
+  test('largestFirst orders by file size in the query itself', () {
+    final filter = filterForSort(SortOrder.largestFirst) as CustomFilter;
+    expect(
+      filter.makeOrderBy().map((o) => (o.column, o.isAsc)),
+      [('_size', false), ('_id', false)],
+    );
+    expect(filterForSort(SortOrder.oldestFirst), isA<FilterOptionGroup>());
+  });
 }

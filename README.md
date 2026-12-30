@@ -5,8 +5,8 @@ Flutter app for fast decluttering of your phone's camera roll. Swipe through pho
 ## Features
 
 - **Swipe review** — card-based swiping through your gallery (keep / delete gestures) via `photo_manager`.
-- **Video cleaner** — full-screen vertical pager for videos with playback, gesture-based decisions, and prev/current/next controller caching for smooth scrubbing.
-- **Deletion queue** — decisions are staged, not applied immediately. Review the queue, undo individual picks (with haptic feedback), then confirm a batch delete.
+- **Video cleaner** — full-screen vertical pager for videos with seeking, playback speed, mute, gesture-based decisions, and prev/current/next controller caching for smooth scrubbing.
+- **Deletion queue** — decisions are staged, not applied immediately. Review the queue, play queued videos, undo individual picks (with haptic feedback), then confirm a batch delete.
 - **Settings & privacy** — permission handling (photo library access) with a dedicated privacy explainer screen.
 
 ## Architecture

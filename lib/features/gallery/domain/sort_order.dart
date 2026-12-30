@@ -1,1 +1,1 @@
-enum SortOrder { newestFirst, oldestFirst, random }
+enum SortOrder { newestFirst, oldestFirst, random, largestFirst }

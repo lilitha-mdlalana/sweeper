@@ -242,6 +242,7 @@ Tactile and plain: 56px-tall pills with Atkinson 700 labels.
 ### Chips and Segmented Controls
 - **Segmented (sort order):** outline border; the selected segment fills bone with rebate text; unselected segments use bone-muted text; 48px tall.
 - **NEXT chip (video):** edge-print label in bone with an up chevron, overlaid on the video.
+- **Playback controls (video):** bone seek bar over skip, speed and mute buttons, on the dark gradient beneath Delete/Keep; shared by the video pager and the Review preview. Skip and 2× feedback appears as bone display type on a dark chip.
 
 ### Cards / Containers
 - **Settings groups:** strip fill, 16px radius, hairline dividers between rows; rows use 16px horizontal padding and 12px minimum vertical padding.
